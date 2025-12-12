@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IT SOFT — Advanced Product Management</title>
+
+  <!-- styles -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  
+  <!-- Loader عند فتح النظام -->
+  <div id="loader">
+    <div class="spinner"></div>
+  </div>
+
+  <!-- شريط علوي: شعار + إحصائيات + زر الوضع -->
+  <header class="top-bar">
+    <div class="logo">
+      <!-- شعار SVG متحرك -->
+      <svg width="60" height="60" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="40" stroke="url(#grad)" stroke-width="8" fill="none">
+          <animate attributeName="stroke-dashoffset" values="0;251.2" dur="2s" repeatCount="indefinite"/>
+        </circle>
+        <defs>
+          <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#ff3d00"/>
+            <stop offset="100%" stop-color="#ffeb3b"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span>IT SOFT</span>
+    </div>
+
+    <!-- بطاقات الإحصائيات -->
+    <div class="stats">
+      <div class="card">Products: <span id="totalProducts">0</span></div>
+      <div class="card">Avg Price: <span id="avgPrice">0</span></div>
+      <div class="card">Max Price: <span id="maxPrice">0</span></div>
+      <div class="card">Min Price: <span id="minPrice">0</span></div>
+    </div>
+
+    <!-- زر الوضع الليلي/النهاري -->
+    <button id="toggleMode">🌙</button>
+  </header>
+
+  <div class="crud">
+    <!-- باقي النظام كما هو -->
+  </div>
+
+
+  <!-- Animated canvas background (behind everything) -->
+  <canvas id="bgCanvas" class="bg-canvas" aria-hidden="true"></canvas>
+
+  <!-- Welcome Overlay -->
+  <div id="welcome" class="welcome">
+    <div class="welcome-card">
+      <div class="branding">
+        <div class="logo">IT<span>SOFT</span></div>
+        <p class="tag">Product Management System</p>
+      </div>
+
+      <div class="welcome-body">
+        <h1>Welcome to <span>IT SOFT</span></h1>
+        <p class="lead">Advanced interactive product management — clean, fast & professional.</p>
+
+        <div class="welcome-actions">
+          <button id="enterBtn" class="btn primary ripple">Enter System</button>
+          <button id="enterDemo" class="btn ghost ripple">Demo Mode</button>
+        </div>
+
+        <div class="credits">Built by <strong>IT SOFT</strong></div>
+      </div>
+    </div>
+    <div class="welcome-bg"></div>
+  </div>
+
+  <!-- App shell -->
+  <div class="app" id="app" aria-hidden="true">
+    <!-- Sidebar (collapsible) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="s-logo">IT<span>SOFT</span></div>
+        <div class="s-title">Admin</div>
+      </div>
+
+      <nav class="nav" role="navigation">
+        <button class="nav-btn active ripple" data-section="products">Products</button>
+        <button class="nav-btn ripple" data-section="stats">Statistics</button>
+        <button class="nav-btn ripple" data-section="settings">Settings</button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="left-controls">
+          <button id="toggleSidebar" class="icon-btn ripple" title="Toggle sidebar">☰</button>
+        </div>
+        <div class="right-controls">
+          <label class="switch">
+            <input id="themeToggle" type="checkbox" />
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left">
+          <h2 id="pageTitle">Product Management</h2>
+        </div>
+        <div class="top-actions">
+          <div class="search-mini">
+            <input id="quickSearch" placeholder="Quick search products..." />
+          </div>
+          <div class="user">IT SOFT</div>
+        </div>
+      </header>
+
+      <section class="container">
+        <!-- Info cards -->
+        <div class="info-row">
+          <div class="info-card">
+            <div class="ic-title">Products</div>
+            <div class="ic-value" id="cardTotal">0</div>
+            <div class="ic-sub">Total items</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-title">Highest Price</div>
+            <div class="ic-value" id="cardMax">0</div>
+            <div class="ic-sub">Top product price</div>
+          </div>
+          <div class="info-card">
+            <div class="ic-title">Estimated Revenue</div>
+            <div class="ic-value" id="cardRevenue">0</div>
+            <div class="ic-sub">Sum of totals</div>
+          </div>
+        </div>
+
+        <div class="card grid">
+          <!-- Left: Inputs -->
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Manage Product</h3>
+              <p class="sub">Add or update items — data stored locally</p>
+            </div>
+
+            <div class="inputs">
+              <input placeholder="title" type="text" id="title" />
+              <div class="price-row">
+                <input oninput="getTotal()" type="number" id="price" placeholder="price" />
+                <input oninput="getTotal()" type="number" id="taxes" placeholder="taxes" />
+                <input oninput="getTotal()" type="number" id="ads" placeholder="ads" />
+                <input oninput="getTotal()" type="number" id="discount" placeholder="discount" />
+                <small id="total">0</small>
+              </div>
+
+              <input type="number" id="count" placeholder="count" />
+              <input type="text" id="category" placeholder="category" />
+              <button id="submit" class="btn primary ripple">Create</button>
+            </div>
+          </div>
+
+          <!-- Right: Outputs -->
+          <div class="panel">
+            <div class="panel-head head-flex">
+              <div>
+                <h3>Products <span id="productCount">(0)</span></h3>
+                <p class="sub">Search, update or remove products</p>
+              </div>
+              <div class="panel-actions">
+                <button id="exportBtn" class="btn ghost ripple">Export JSON</button>
+              </div>
+            </div>
+
+            <div class="outputs">
+              <div class="searchblock">
+                <input type="text" id="search" placeholder="search" />
+                <div class="btnsearch">
+                  <button onclick="searchMood(this.id)" id="SearchTitle" class="btn ghost ripple">Search By Title</button>
+                  <button onclick="searchMood(this.id)" id="SearchCategory" class="btn ghost ripple">Search By Category</button>
+                </div>
+              </div>
+
+              <div id="deleteAll" class="deleteAll"></div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>id</th>
+                      <th>Title</th>
+                      <th>price</th>
+                      <th>taxes</th>
+                      <th>ads</th>
+                      <th>discount</th>
+                      <th>total</th>
+                      <th>category</th>
+                      <th>update</th>
+                      <th>delete</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody"></tbody>
+                </table>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Statistics section (toggle via nav) -->
+        <div id="statsPanel" class="card stats-card hidden">
+          <h3>Mini Dashboard</h3>
+          <div class="stats-grid">
+            <div class="stat">
+              <div class="stat-title">Products</div>
+              <div class="stat-value" id="statCount">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-title">Most Expensive</div>
+              <div class="stat-value" id="statMax">0</div>
+            </div>
+            <div class="stat">
+              <div class="stat-title">Sum Totals</div>
+              <div class="stat-value" id="statSum">0</div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <footer class="footer">
+        <small>© <strong>IT SOFT</strong> — Advanced Product Management</small>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Confirm Modal (delete all) -->
+  <div id="confirmModal" class="modal">
+    <div class="modal-content">
+      <p>Are you sure you want to delete all products?</p>
+      <div class="modal-actions">
+        <button id="confirmYes" class="btn primary ripple">Yes</button>
+        <button id="confirmNo" class="btn ghost ripple">No</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Load the original CRUD logic (unchanged) -->
+  <script src="crud.js"></script>
+
+  <!-- Advanced interactive script (uses datapro from crud.js) -->
+  <script>
+  /* ==========================
+     Advanced interactions
+     - This script keeps CRUD (crud.js) intact.
+     - It uses datapro (array) defined in crud.js.
+     ========================== */
+
+  // Helpers
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => document.querySelectorAll(sel);
+
+  // Elements
+  const welcome = $('#welcome');
+  const enterBtn = $('#enterBtn');
+  const enterDemo = $('#enterDemo');
+  const app = $('#app');
+  const toast = $('#toast');
+  const confirmModal = $('#confirmModal');
+  const confirmYes = $('#confirmYes');
+  const confirmNo = $('#confirmNo');
+  const deleteAllContainer = $('#deleteAll');
+  const productCountSpan = $('#productCount');
+  const cardTotal = $('#cardTotal');
+  const cardMax = $('#cardMax');
+  const cardRevenue = $('#cardRevenue');
+  const statCount = $('#statCount');
+  const statMax = $('#statMax');
+  const statSum = $('#statSum');
+  const statsPanel = $('#statsPanel');
+  const navBtns = document.querySelectorAll('.nav-btn');
+  const toggleSidebar = document.getElementById('toggleSidebar');
+  const sidebar = document.getElementById('sidebar');
+  const quickSearch = document.getElementById('quickSearch');
+  const exportBtn = document.getElementById('exportBtn');
+
+  // Audio feedback using WebAudio (no external files)
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playBeep(type='ok'){
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    if(type==='ok') { o.frequency.value = 880; g.gain.value = 0.02; }
+    else { o.frequency.value = 220; g.gain.value = 0.03; }
+    o.type = 'sine';
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.18);
+    setTimeout(()=>o.stop(), 200);
+  }
+
+  // Welcome / Enter
+  function openApp() {
+    welcome.classList.add('hide');
+    setTimeout(()=> { welcome.style.display='none'; app.setAttribute('aria-hidden','false'); }, 600);
+  }
+  enterBtn.addEventListener('click', (e) => { openApp(); playBeep('ok'); });
+  enterDemo.addEventListener('click', (e)=>{ openApp(); showToast('Demo mode: try adding items'); });
+
+  // Theme toggle (persist)
+  const themeToggle = document.getElementById('themeToggle');
+  const savedTheme = localStorage.getItem('itsoft-theme') || 'dark';
+  if(savedTheme === 'light') document.documentElement.classList.add('light');
+  themeToggle.checked = savedTheme === 'light';
+  themeToggle.addEventListener('change', (e)=>{
+    if(e.target.checked){ document.documentElement.classList.add('light'); localStorage.setItem('itsoft-theme','light'); }
+    else { document.documentElement.classList.remove('light'); localStorage.setItem('itsoft-theme','dark'); }
+  });
+
+  // Toast (visual + optional sound)
+  function showToast(message, type='success', withSound=true){
+    toast.textContent = message;
+    toast.className = 'toast show ' + (type === 'danger' ? 'danger' : 'success');
+    if(withSound) playBeep(type==='danger' ? 'err' : 'ok');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(()=>{ toast.className = 'toast'; }, 2800);
+  }
+
+  // Modal
+  function showConfirmModal(){ confirmModal.style.display = 'flex'; }
+  function hideConfirmModal(){ confirmModal.style.display = 'none'; }
+  confirmNo.addEventListener('click', hideConfirmModal);
+  confirmYes.addEventListener('click', () => {
+    // use the same deletion logic the user had: clear storage + datapro
+    localStorage.clear();
+    if (window.datapro && Array.isArray(datapro)) datapro.splice(0);
+    // call showdata() from crud.js to refresh table (it exists)
+    if (typeof showdata === 'function') showdata();
+    hideConfirmModal();
+    showToast('All products deleted', 'danger');
+  });
+
+  // Intercept Delete All button creation and hook confirmation
+  const observerDel = new MutationObserver(() => {
+    const btn = deleteAllContainer.querySelector('button');
+    if(btn && !btn._hooked){
+      btn._hooked = true;
+      btn.addEventListener('click', (e) => { e.preventDefault(); showConfirmModal(); });
+    }
+  });
+  observerDel.observe(deleteAllContainer, { childList:true, subtree:true });
+
+  // Update stats (reads datapro from crud.js)
+  function updateStats(){
+    try {
+      const arr = Array.isArray(window.datapro) ? datapro : [];
+      const total = arr.length;
+      let max = 0;
+      let sum = 0;
+      for(const p of arr){
+        const t = Number(p.total) || 0;
+        sum += t;
+        const priceNum = Number(p.price) || 0;
+        if(priceNum > max) max = priceNum;
+      }
+      productCountSpan.innerText = `(${total})`;
+      cardTotal.innerText = total;
+      cardMax.innerText = max;
+      cardRevenue.innerText = sum;
+      // mini stats
+      statCount.innerText = total;
+      statMax.innerText = max;
+      statSum.innerText = sum;
+    } catch(e){
+      console.warn('updateStats error', e);
+    }
+  }
+
+  // Observe tbody changes to animate rows and update stats
+  const tbody = document.getElementById('tbody');
+  const tbodyObserver = new MutationObserver((m)=>{
+    // small delay to allow table cells to render
+    requestAnimationFrame(()=>{
+      // animate rows entrance
+      const rows = tbody.querySelectorAll('tr');
+      rows.forEach((r, i) => {
+        r.style.opacity = 0;
+        r.style.transform = 'translateY(8px)';
+        setTimeout(()=>{ r.style.transition = 'all .35s cubic-bezier(.2,.9,.2,1)'; r.style.opacity=1; r.style.transform='translateY(0)'; }, 40 * i);
+      });
+      updateStats();
+      applySearchHighlight();
+    });
+  });
+  tbodyObserver.observe(tbody, { childList:true, subtree:true, attributes:false });
+
+  // Quick search -> set search input and call searchMood/invoke search handlers in crud.js
+  quickSearch.addEventListener('input', (e)=>{
+    const q = e.target.value.trim();
+    // set #search value to let existing search logic (if it uses #search) potentially pick it up when user clicks search mode
+    const searchInput = document.getElementById('search');
+    if(searchInput) searchInput.value = q;
+    applySearchHighlight();
+  });
+
+  // Apply search highlight to table (non-invasive)
+  function escapeRegExp(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function applySearchHighlight(){
+    const qMain = (quickSearch.value || '').trim();
+    const qMode = (document.getElementById('search') && document.getElementById('search').value) ? document.getElementById('search').value.trim() : qMain;
+    const q = qMode || qMain;
+    const rows = tbody.querySelectorAll('tr');
+    if(!q){ // remove highlights
+      rows.forEach(r => {
+        r.querySelectorAll('.highlight').forEach(h => {
+          const parent = h.parentNode;
+          parent.replaceChild(document.createTextNode(h.textContent), h);
+          parent.normalize && parent.normalize();
+        });
+      });
+      return;
+    }
+    const re = new RegExp(escapeRegExp(q), 'ig');
+    rows.forEach(r => {
+      r.querySelectorAll('td').forEach(td => {
+        // remove previous highlights first
+        td.innerHTML = td.textContent.replace(re, (m)=>`<span class="highlight">${m}</span>`);
+      });
+    });
+  }
+
+  // Export JSON button
+  exportBtn.addEventListener('click', ()=>{
+    try {
+      const arr = Array.isArray(window.datapro) ? datapro : [];
+      const blob = new Blob([JSON.stringify(arr, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'products.json';
+      a.click(); URL.revokeObjectURL(url);
+      showToast('Exported products.json');
+    } catch(e){ showToast('Export failed','danger'); }
+  });
+
+  // Sidebar toggle
+  toggleSidebar.addEventListener('click', ()=> { sidebar.classList.toggle('collapsed'); });
+
+  // Nav buttons -> show/hide panels
+  navBtns.forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      navBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const section = btn.dataset.section;
+      if(section === 'stats'){ statsPanel.classList.remove('hidden'); }
+      else { statsPanel.classList.add('hidden'); }
+      // set page title
+      $('#pageTitle').textContent = (section==='stats' ? 'Statistics' : 'Product Management');
+    });
+  });
+
+  // Ripple effect for buttons
+  document.addEventListener('click', function(e){
+    const el = e.target.closest('.ripple');
+    if(!el) return;
+    const rect = el.getBoundingClientRect();
+    const circle = document.createElement('span');
+    circle.className = 'ripple-effect';
+    const size = Math.max(rect.width, rect.height);
+    circle.style.width = circle.style.height = size + 'px';
+    circle.style.left = (e.clientX - rect.left - size/2) + 'px';
+    circle.style.top = (e.clientY - rect.top - size/2) + 'px';
+    el.appendChild(circle);
+    setTimeout(()=> circle.remove(), 600);
+  });
+
+  // Export a sample demo dataset if Demo Mode pressed
+  enterDemo && enterDemo.addEventListener('click', ()=>{
+    if(!window.datapro || !Array.isArray(datapro)) return;
+    if(datapro.length === 0){
+      const sample = [
+        { title:'Alpha', price:'120', taxes:'10', ads:'5', discount:'0', total:'135', count:'1', category:'Tools' },
+        { title:'Beta', price:'230', taxes:'15', ads:'0', discount:'10', total:'235', count:'1', category:'Gadgets' },
+        { title:'Gamma', price:'80', taxes:'5', ads:'3', discount:'2', total:'86', count:'1', category:'Stationary' },
+      ];
+      sample.forEach(s => datapro.push(s));
+      localStorage.setItem('product', JSON.stringify(datapro));
+      if(typeof showdata === 'function') showdata();
+      showToast('Demo data loaded');
+    } else showToast('Demo: you already have items');
+  });
+
+  // Keep stats up-to-date: also periodically in case other scripts modify storage
+  setInterval(updateStats, 2000);
+
+  // Initial call after crud.js has initialized data
+  window.addEventListener('load', ()=> {
+    updateStats();
+    applySearchHighlight();
+  });
+
+  // Animated background (canvas) — subtle floating circles
+  (function bgAnim(){
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let w = canvas.width = innerWidth;
+    let h = canvas.height = innerHeight;
+    const circles = [];
+    const colors = ['rgba(108,43,217,0.12)','rgba(123,59,232,0.10)','rgba(60,170,250,0.06)'];
+    for(let i=0;i<12;i++){
+      circles.push({
+        x: Math.random()*w,
+        y: Math.random()*h,
+        r: 60 + Math.random()*140,
+        dx: (Math.random()*1-0.5)*0.25,
+        dy: (Math.random()*1-0.5)*0.25,
+        color: colors[i%colors.length],
+        ang: Math.random()*Math.PI*2,
+        vel: 0.0005 + Math.random()*0.0012
+      });
+    }
+    function draw(){
+      ctx.clearRect(0,0,w,h);
+      for(const c of circles){
+        c.ang += c.vel;
+        c.x += c.dx;
+        c.y += c.dy;
+        ctx.beginPath();
+        const g = ctx.createRadialGradient(c.x, c.y, c.r*0.05, c.x, c.y, c.r);
+        g.addColorStop(0, c.color);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI*2);
+        ctx.fill();
+      }
+      requestAnimationFrame(draw);
+    }
+    window.addEventListener('resize', ()=>{ w = canvas.width = innerWidth; h = canvas.height = innerHeight; });
+    draw();
+  })();
+
+  // Accessibility: allow Enter to open overlay
+  welcome.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') enterBtn.click(); });
+
+  </script>
+
+</body>
+</html>
